@@ -270,8 +270,8 @@ class Plugin {
 		} else {
 			$page = (int) ( $_GET[ $page_key ] ?? 1 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}
-		$block_query      = $inherit ? $wp_query : new \WP_Query( build_query_vars_from_query_block( $block, $page ) );
-		$max_pages        = empty( $block->context['query']['pages'] ) ? $block_query->max_num_pages : (int) $block->context['query']['pages'];
+		$block_query = $inherit ? $wp_query : new \WP_Query( build_query_vars_from_query_block( $block, $page ) );
+		$max_pages   = empty( $block->context['query']['pages'] ) ? $block_query->max_num_pages : (int) $block->context['query']['pages'];
 		// The Pagination block's own colour and typography settings style the
 		// button and the "no more posts" text. Not the infinite scroll trigger,
 		// which only shows the loading animation.

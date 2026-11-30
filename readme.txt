@@ -63,6 +63,27 @@ You can download the file from the [WordPress.org plugin library here.](https://
 
 - In the current version, the button background color pulls from your theme’s button color.
 
+**How do I add `rel="nofollow"` to the Load More link?**
+
+The plugin doesn't set a `rel` attribute on the Load More link. You can add one with the core `render_block_core/query-pagination` filter, which runs on the plugin's output. This works for both the button and infinite scroll:
+
+```php
+add_filter(
+	'render_block_core/query-pagination',
+	function ( $block_content ) {
+		$processor = new WP_HTML_Tag_Processor( $block_content );
+
+		while ( $processor->next_tag( array( 'tag_name' => 'A', 'class_name' => 'wp-load-more__button' ) ) ) {
+			$processor->set_attribute( 'rel', 'nofollow' );
+		}
+
+		return $processor->get_updated_html();
+	}
+);
+```
+
+The attribute stays in place as more posts load, because the script only updates the link's `href`.
+
 == Screenshots ==
 
 1. **Block Editor - Load More button**

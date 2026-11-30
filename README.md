@@ -60,6 +60,9 @@ The attribute stays in place as more posts load, because the script only updates
 
 ## Changelog
 
+### 1.0.20
+* Security - The Load More button now only requests the plugin's own numbered pagination parameter and only accepts an HTML response, so a post author cannot point it at another endpoint and get markup from that response to run in a visitor's browser.
+
 ### 1.0.19
 * Add - Optional text to show once every post has loaded
 * Fix - Infinite scroll not loading more posts when nothing follows the Query Loop on the page

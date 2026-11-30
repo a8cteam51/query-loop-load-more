@@ -3,7 +3,7 @@ Contributors: automattic, wpspecialprojects, tommusrhodus, npagazani, geoffguill
 Tags: block editor, query loop, gutenberg, full-site-editing, load more
 Requires at least: 6.2
 Tested up to: 6.9
-Stable tag: 1.0.19
+Stable tag: 1.0.20
 Requires PHP: 8.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -93,6 +93,9 @@ The attribute stays in place as more posts load, because the script only updates
 
 
 == Changelog ==
+
+= 1.0.20 =
+* Security - The Load More button now only requests the plugin's own numbered pagination parameter and only accepts an HTML response, so a post author cannot point it at another endpoint and get markup from that response to run in a visitor's browser.
 
 = 1.0.19 =
 * Add - Optional text to show once every post has loaded

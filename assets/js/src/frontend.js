@@ -14,6 +14,44 @@ const getUrlWithParam = ( param = '', value = '' ) => {
 	return url;
 };
 
+/**
+ * The only query parameter name the button is allowed to drive the fetch with:
+ * the plugin's own pagination parameter, which is `paged` for inherited queries,
+ * `query-<id>-page` for custom queries, or `query-page` for a custom query with
+ * no query ID (the same fallback core uses). Anything else (e.g. `rest_route`)
+ * is rejected so the request can only ever be the site's own paginated page.
+ *
+ * @param {string} name Parameter name taken from the button's data attribute.
+ * @return {boolean} True if the name is the plugin's pagination parameter.
+ */
+const isAllowedPageParam = ( name ) =>
+	'paged' === name || /^query-(\d+-)?page$/.test( name );
+
+/**
+ * A page number must be a plain positive integer. This keeps the fetched URL a
+ * normal pagination request and keeps the value out of any other role.
+ *
+ * @param {string} value Page number taken from the button's data attribute.
+ * @return {boolean} True if the value is a positive integer.
+ */
+const isPageNumber = ( value ) => /^[1-9][0-9]*$/.test( value );
+
+/**
+ * Whether a response is an HTML page. Media types are case-insensitive and may
+ * carry parameters such as a charset.
+ *
+ * @param {Response} response Fetch response.
+ * @return {boolean} True if the response is served as HTML.
+ */
+const isHtmlResponse = ( response ) => {
+	const mediaType = ( response.headers.get( 'Content-Type' ) || '' )
+		.split( ';' )[ 0 ]
+		.trim()
+		.toLowerCase();
+
+	return 'text/html' === mediaType || 'application/xhtml+xml' === mediaType;
+};
+
 const intersectionObserver = new window.IntersectionObserver(
 	( entries ) => {
 		entries.forEach( ( entry ) => {
@@ -37,23 +75,43 @@ const intersectionObserver = new window.IntersectionObserver(
  * Load page from server, extract and append new posts to button's query block.
  *
  * @param {*} target
+ * @return {boolean} True if the button is handled here (loading, or already
+ *                   loading), false if it is not a usable Load More button.
  */
 const fetchPosts = ( target ) => {
 	const button = target?.closest( '.wp-load-more__button' );
 
 	if ( ! button ) {
-		return;
+		return false;
 	}
+
+	// Already loading the next page.
+	if ( button.classList.contains( 'loading' ) ) {
+		return true;
+	}
+
 	const container = button.closest( '.wp-block-query' );
 
-	// return early if button is still loading or required data not found
+	// return early if required data not found
 	if (
-		button.classList.contains( 'loading' ) ||
 		! container ||
 		! button.dataset.queryUrl ||
 		! button.dataset.queryNextPage
 	) {
-		return;
+		return false;
+	}
+
+	// The parameter name and value come from the button's data attributes, which
+	// a post author can set to anything. Only ever let them drive the plugin's
+	// own numeric pagination parameter, so the request stays a normal page
+	// request to this URL and can't be pointed at another endpoint. This guard
+	// also covers the data-update-url history/href rebuild further down, which
+	// is only reached once the button has passed it.
+	if (
+		! isAllowedPageParam( button.dataset.queryUrl ) ||
+		! isPageNumber( button.dataset.queryNextPage )
+	) {
+		return false;
 	}
 
 	const fetchUrl = getUrlWithParam(
@@ -77,32 +135,60 @@ const fetchPosts = ( target ) => {
 		},
 	} )
 		.then( function ( response ) {
-			if ( response.ok ) {
-				return response.text();
+			if ( ! response.ok ) {
+				throw new Error( 'Network response was not ok.' );
 			}
-			throw new Error( 'Network response was not ok.' );
+
+			// The response must be the HTML page we paginated, not JSON or
+			// anything else a redirected request could return.
+			if ( ! isHtmlResponse( response ) ) {
+				throw new Error( 'Unexpected response content type.' );
+			}
+
+			return response.text();
 		} )
 		.then( function ( data ) {
 			loaded = true;
 
-			// create temporary container to load fetched HTML
-			const temp = document.createElement( 'div' );
-			temp.innerHTML = data;
+			// Parse the fetched page in a separate document. Unlike assigning
+			// to innerHTML of an element in this page, DOMParser loads nothing
+			// and runs nothing, so the rest of the fetched page stays inert
+			// while we look for the posts to append. The posts we append do
+			// become live, like the same posts rendered on the page itself.
+			const parsed = new window.DOMParser().parseFromString(
+				data,
+				'text/html'
+			);
 
 			// get region from container
 			const containerRegion = container.dataset.qllmQueryRegion || '';
 
 			// find container in fetched HTML matching container's region
-			const posts = temp.querySelector(
-				`.wp-block-query[data-qllm-query-region="${ containerRegion }"] .wp-block-post-template`
+			const posts = parsed.querySelector(
+				`.wp-block-query[data-qllm-query-region="${ window.CSS.escape(
+					containerRegion
+				) }"] .wp-block-post-template`
 			);
 
-			// append the posts
+			// Append only the post nodes from the matching template, importing
+			// them into the live document one by one.
 			const targetTpl = container.querySelector(
 				'.wp-block-post-template'
 			);
 			if ( targetTpl && posts ) {
-				targetTpl.insertAdjacentHTML( 'beforeend', posts.innerHTML );
+				// DOMParser parses with scripting off, so <noscript> content
+				// (e.g. lazy-load image fallbacks) comes back as real elements
+				// and would load or apply once imported. Scripting is on here,
+				// so drop it. Don't re-serialize the nodes into innerHTML instead:
+				// parsing again with scripting on can turn attribute text inside
+				// a <noscript> into live markup.
+				posts
+					.querySelectorAll( 'noscript' )
+					.forEach( ( noscript ) => noscript.remove() );
+
+				Array.from( posts.children ).forEach( ( post ) => {
+					targetTpl.appendChild( document.importNode( post, true ) );
+				} );
 			}
 
 			const buttonElement = button.closest( '.wp-block-button' );
@@ -186,6 +272,8 @@ const fetchPosts = ( target ) => {
 				intersectionObserver.observe( button );
 			}
 		} );
+
+	return true;
 };
 
 /**
@@ -200,11 +288,10 @@ domReady( () => {
 		const btn = e.target.closest(
 			'.wp-load-more__button:not(.wp-load-more__infinite-scroll)'
 		);
-		if ( ! btn ) {
-			return;
+		// A button that can't be used keeps its link, which opens the next page.
+		if ( btn && fetchPosts( btn ) ) {
+			e.preventDefault();
 		}
-		e.preventDefault();
-		fetchPosts( btn );
 	} );
 
 	// infinite scroll

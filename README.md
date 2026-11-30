@@ -80,6 +80,11 @@ The `body .wp-block-button` part makes these rules win over the plugin's own sty
 
 ## Changelog
 
+### 1.0.21
+* Security - Infinite scroll now stops when the page it loaded has no next page, so a hand-coded Load More button cannot keep requesting pages
+* Security - A Load More response that was redirected to another site is no longer used
+* Fix - A PHP warning and an empty arrow element when the Pagination block's arrow is set to a value the plugin doesn't know
+
 ### 1.0.20
 * Security - The Load More button now only requests the plugin's own numbered pagination parameter and only accepts an HTML response, so a post author cannot point it at another endpoint and get markup from that response to run in a visitor's browser.
 * Add - The Pagination block's Color and Typography settings now style the Load More button and the no more posts text

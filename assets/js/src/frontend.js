@@ -139,6 +139,12 @@ const fetchPosts = ( target ) => {
 				throw new Error( 'Network response was not ok.' );
 			}
 
+			// The request is followed through redirects, so check where the
+			// response came from: only a page from this site is used.
+			if ( new URL( response.url ).origin !== window.location.origin ) {
+				throw new Error( 'Unexpected response origin.' );
+			}
+
 			// The response must be the HTML page we paginated, not JSON or
 			// anything else a redirected request could return.
 			if ( ! isHtmlResponse( response ) ) {
@@ -162,12 +168,13 @@ const fetchPosts = ( target ) => {
 
 			// get region from container
 			const containerRegion = container.dataset.qllmQueryRegion || '';
+			const regionSelector = `.wp-block-query[data-qllm-query-region="${ window.CSS.escape(
+				containerRegion
+			) }"]`;
 
 			// find container in fetched HTML matching container's region
 			const posts = parsed.querySelector(
-				`.wp-block-query[data-qllm-query-region="${ window.CSS.escape(
-					containerRegion
-				) }"] .wp-block-post-template`
+				`${ regionSelector } .wp-block-post-template`
 			);
 
 			// Append only the post nodes from the matching template, importing
@@ -200,6 +207,18 @@ const fetchPosts = ( target ) => {
 			const queryNextPage = +button.dataset.queryNextPage;
 			const queryMaxPage = +button.dataset.queryMaxPage;
 
+			// The fetched page says whether another page follows it: unless it
+			// is the last page, it has this list's button, pointing at the
+			// next page. A post author can set the button's own
+			// data-query-max-page to anything, so on its own it can't be
+			// trusted to end the list: an infinite scroll trigger would keep
+			// requesting pages for as long as it stays in view.
+			const hasNextPage = !! parsed.querySelector(
+				`${ regionSelector } .wp-load-more__button[data-query-url="${ window.CSS.escape(
+					button.dataset.queryUrl
+				) }"][data-query-next-page="${ queryNextPage + 1 }"]`
+			);
+
 			//update URL
 			if ( button.dataset.updateUrl ) {
 				const newUrl = getUrlWithParam(
@@ -211,7 +230,7 @@ const fetchPosts = ( target ) => {
 			}
 
 			//no more posts available -> remove button
-			if ( queryNextPage >= queryMaxPage ) {
+			if ( ! hasNextPage || queryNextPage >= queryMaxPage ) {
 				if (
 					button.classList.contains( 'wp-load-more__infinite-scroll' )
 				) {
@@ -227,7 +246,11 @@ const fetchPosts = ( target ) => {
 				) {
 					button.remove();
 				} else {
-					button.closest( '.wp-block-buttons' )?.remove();
+					// A hand-coded button may have no Buttons block around it.
+					// It still has to go, or it would be observed again below.
+					(
+						button.closest( '.wp-block-buttons' ) ?? button
+					).remove();
 				}
 
 				return;

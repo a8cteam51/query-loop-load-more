@@ -39,7 +39,8 @@ That's it! Your visitors can now load more posts by clicking the load more butto
 - **Button Text**: Customize the load more button text
 - **Loading Text**: Customize the text for the post loading state
 - **Infinite Scroll**: Choose this option to allow new posts to load automatically when users reach the bottom of the feed
-- **Color**: Customize the color of the load more button and the loading state icon when using the infinite scroll option
+- **Color and Typography**: The Pagination block's Color and Typography settings style the load more button and the no more posts text. The infinite scroll loading animation has its own color setting
+- **Arrow**: The Pagination block's Arrow setting adds an arrow after the button text. Turn off Show label text for a button with only the arrow; screen readers still get the text
 - **No More Posts Text**: Set a text to show at the end of the list once every post has loaded
 - **Update URL**: Choose this option to update the browser's URL when loading more posts
 
@@ -61,7 +62,7 @@ You can download the file from the [WordPress.org plugin library here.](https://
 
 **How do I change the color?**
 
-- In the current version, the button background color pulls from your theme’s button color.
+- Use the Pagination block’s Color settings. Without them, the button uses your theme’s button colors.
 
 **How do I add `rel="nofollow"` to the Load More link?**
 

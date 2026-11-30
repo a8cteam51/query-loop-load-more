@@ -272,10 +272,22 @@ class Plugin {
 		}
 		$block_query      = $inherit ? $wp_query : new \WP_Query( build_query_vars_from_query_block( $block, $page ) );
 		$max_pages        = empty( $block->context['query']['pages'] ) ? $block_query->max_num_pages : (int) $block->context['query']['pages'];
+		// The Pagination block's own colour and typography settings style the
+		// button and the "no more posts" text. Not the infinite scroll trigger,
+		// which only shows the loading animation.
+		$block_styles     = $this->get_block_style_attributes();
 		$button_classes   = $is_infinite
 			? 'wp-load-more__button wp-load-more__infinite-scroll'
-			: 'wp-block-button__link wp-element-button wp-load-more__button';
-		$pagination_arrow = 'none' !== $attributes['paginationArrow'] ? '<span class="wp-block-query-pagination__arrow">' . $arrow_map[ $attributes['paginationArrow'] ] . '</span>' : '';
+			: 'wp-block-button__link wp-element-button wp-load-more__button' . $block_styles['class'];
+		$button_style     = $is_infinite ? '' : $block_styles['style'];
+		$pagination_arrow = 'none' !== $attributes['paginationArrow'] ? '<span class="wp-block-query-pagination__arrow" aria-hidden="true">' . $arrow_map[ $attributes['paginationArrow'] ] . '</span>' : '';
+
+		// With "Show label text" off, as in core pagination, the button shows
+		// only the arrow. The text stays for screen readers.
+		$button_label = esc_html( $attributes['loadMoreText'] );
+		if ( false === ( $attributes['showLabel'] ?? true ) && '' !== $pagination_arrow ) {
+			$button_label = '<span class="screen-reader-text">' . $button_label . '</span>';
+		}
 
 		$infinite_scroll_markup = '';
 		if ( $is_infinite ) {
@@ -291,7 +303,7 @@ class Plugin {
 		// stays hidden for as long as the button is there.
 		$no_more_posts = '';
 		if ( '' !== trim( $attributes['noMorePostsText'] ?? '' ) ) {
-			$no_more_posts = '<span class="wp-block-button__link wp-element-button wp-load-more__no-more-posts">' . esc_html( $attributes['noMorePostsText'] ) . '</span>';
+			$no_more_posts = '<span class="wp-block-button__link wp-element-button wp-load-more__no-more-posts' . esc_attr( $block_styles['class'] ) . '" style="' . esc_attr( $block_styles['style'] ) . '">' . esc_html( $attributes['noMorePostsText'] ) . '</span>';
 		}
 
 		// more posts available
@@ -299,17 +311,18 @@ class Plugin {
 
 			// Build list of load more links.
 			$block_content = sprintf(
-				'<a class="%1$s" href="?%2$s=%3$d" data-query-next-page="%3$d" data-query-key="%5$d" data-query-max-page="%6$d" data-query-url="%2$s" data-update-url="%7$s"><span class="qllm-loading">%4$s%9$s</span><span class="qllm-load-more%10$s">%8$s</span></a>',
-				$button_classes,
+				'<a class="%1$s" style="%11$s" href="?%2$s=%3$d" data-query-next-page="%3$d" data-query-key="%5$d" data-query-max-page="%6$d" data-query-url="%2$s" data-update-url="%7$s"><span class="qllm-loading">%4$s%9$s</span><span class="qllm-load-more%10$s">%8$s</span></a>',
+				esc_attr( $button_classes ),
 				$page_parameter,
 				$page + 1,
 				$is_infinite ? '' : esc_html( $attributes['loadingText'] ),
 				$query_id,
 				$max_pages,
 				$is_update_url,
-				$is_infinite ? esc_html( $attributes['loadMoreText'] ) : esc_html( $attributes['loadMoreText'] ) . $pagination_arrow,
+				$is_infinite ? esc_html( $attributes['loadMoreText'] ) : $button_label . $pagination_arrow,
 				$infinite_scroll_markup,
-				$is_infinite ? ' screen-reader-text' : '' // Note space at the beginning of the class name
+				$is_infinite ? ' screen-reader-text' : '', // Note space at the beginning of the class name
+				esc_attr( $button_style )
 			);
 		} elseif ( $max_pages > 1 && '' !== $no_more_posts ) {
 			// The last page of a paginated list was requested directly: only the text is left to show.
@@ -326,6 +339,30 @@ class Plugin {
 				</div>
 			</div>
 		';
+	}
+
+	/**
+	 * Returns the colour and typography classes and inline style from the
+	 * Pagination block's own settings, for the Load More button. The other
+	 * wrapper attributes (alignment, custom class names) stay off the button.
+	 *
+	 * Must be called while the block renders, like get_block_wrapper_attributes().
+	 *
+	 * @return array{class: string, style: string} The `has-*` classes, each with a leading space, and the inline style.
+	 */
+	private function get_block_style_attributes(): array {
+		$processor = new WP_HTML_Tag_Processor( '<a ' . get_block_wrapper_attributes() . '>' );
+		$processor->next_tag();
+
+		$classes = array_filter(
+			explode( ' ', (string) $processor->get_attribute( 'class' ) ),
+			static fn( $class_name ) => str_starts_with( $class_name, 'has-' )
+		);
+
+		return array(
+			'class' => $classes ? ' ' . implode( ' ', $classes ) : '',
+			'style' => (string) $processor->get_attribute( 'style' ),
+		);
 	}
 
 	/**

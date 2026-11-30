@@ -3,6 +3,10 @@
 .wp-block-query-pagination.load-more {
 	min-height: 66px;
 
+	// The block's colours style the Load More button preview below, not this
+	// empty wrapper, which would otherwise show as a band behind the button.
+	background: none !important;
+
 	* {
 		display: none;
 	}

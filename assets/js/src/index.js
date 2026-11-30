@@ -2,7 +2,14 @@
  * Import dependencies.
  */
 import { __ } from '@wordpress/i18n';
-import { BlockControls, InspectorControls } from '@wordpress/block-editor';
+import {
+	BlockControls,
+	InspectorControls,
+	// Still experimental, but exported unchanged since WordPress 5.9.
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalGetColorClassesAndStyles as getColorClassesAndStyles,
+	getTypographyClassesAndStyles,
+} from '@wordpress/block-editor';
 import {
 	ToolbarGroup,
 	ToolbarButton,
@@ -43,6 +50,7 @@ addFilter(
 				infiniteScrollColor,
 				layout,
 				paginationArrow,
+				showLabel,
 			} = attributes;
 			const className = attributes.className || '';
 			const justifyContentClass = layout?.justifyContent
@@ -101,6 +109,19 @@ addFilter(
 
 			const displayArrow = arrowMap[ paginationArrow ];
 
+			// The block's own colour and typography settings style the button,
+			// as they do on the front end.
+			const colorProps = getColorClassesAndStyles?.( attributes ) ?? {};
+			const typographyProps =
+				getTypographyClassesAndStyles?.( attributes ) ?? {};
+			const buttonClassName = [
+				'wp-block-button__link wp-load-more__button',
+				colorProps.className,
+				typographyProps.className,
+			]
+				.filter( Boolean )
+				.join( ' ' );
+
 			return (
 				<>
 					<BlockControls>
@@ -127,10 +148,17 @@ addFilter(
 								<div className="wp-block-button">
 									{ /* eslint-disable-next-line jsx-a11y/anchor-is-valid */ }
 									<a
-										className="wp-block-button__link wp-load-more__button"
+										className={ buttonClassName }
+										style={ {
+											...colorProps.style,
+											...typographyProps.style,
+										} }
 										href="#"
 									>
-										{ loadMoreText }
+										{ /* "Show label text" off leaves only the arrow, as in core pagination. */ }
+										{ ( false !== showLabel ||
+											! displayArrow ) &&
+											loadMoreText }
 										{ displayArrow && (
 											<span
 												className={ `wp-block-query-pagination-next-arrow is-arrow-${ paginationArrow }` }
@@ -178,6 +206,14 @@ addFilter(
 										checked={ infiniteScroll }
 										onChange={ () =>
 											updateInfiniteScroll()
+										}
+										help={
+											infiniteScroll
+												? __(
+														"Infinite scroll shows only the loading animation, so the Arrow and Show label text settings don't apply.",
+														'query-loop-load-more'
+												  )
+												: undefined
 										}
 									/>
 									{ infiniteScroll && (

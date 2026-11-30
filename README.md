@@ -40,7 +40,7 @@ That's it! Your visitors can now load more posts by clicking the load more butto
 ## Changelog
 
 ### 1.0.20
-* Security - The Load More button now only requests the plugin's own numbered pagination parameter, checks the response is HTML, and adds posts through an inert parser instead of innerHTML, so a post author cannot point the request at another endpoint or inject markup that runs in a visitor's browser.
+* Security - The Load More button now only requests the plugin's own numbered pagination parameter and only accepts an HTML response, so a post author cannot point it at another endpoint and get markup from that response to run in a visitor's browser.
 
 ### 1.0.19
 * Add - Optional text to show once every post has loaded

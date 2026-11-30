@@ -83,7 +83,7 @@ The `body .wp-block-button` part makes these rules win over the plugin's own sty
 ### 1.0.20
 * Security - The Load More button now only requests the plugin's own numbered pagination parameter and only accepts an HTML response, so a post author cannot point it at another endpoint and get markup from that response to run in a visitor's browser.
 * Add - The Pagination block's Color and Typography settings now style the Load More button and the no more posts text
-* Add - Turning off Show label text shows only the arrow on the Load More button
+* Add - With an arrow set, turning off Show label text shows only the arrow on the Load More button
 * Fix - A square box showing around the infinite scroll loading animation
 * Update - License changed to GPLv2 or later
 

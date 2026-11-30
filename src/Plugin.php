@@ -280,7 +280,8 @@ class Plugin {
 			? 'wp-load-more__button wp-load-more__infinite-scroll'
 			: 'wp-block-button__link wp-element-button wp-load-more__button' . $block_styles['class'];
 		$button_style     = $is_infinite ? '' : $block_styles['style'];
-		$pagination_arrow = 'none' !== $attributes['paginationArrow'] ? '<span class="wp-block-query-pagination__arrow" aria-hidden="true">' . $arrow_map[ $attributes['paginationArrow'] ] . '</span>' : '';
+		$arrow            = $arrow_map[ $attributes['paginationArrow'] ?? 'none' ] ?? ''; // An unknown arrow style shows no arrow, as in core.
+		$pagination_arrow = '' !== $arrow ? '<span class="wp-block-query-pagination__arrow" aria-hidden="true">' . $arrow . '</span>' : '';
 
 		// With "Show label text" off, as in core pagination, the button shows
 		// only the arrow. The text stays for screen readers.

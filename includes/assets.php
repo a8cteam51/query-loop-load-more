@@ -30,7 +30,7 @@ function wpcomsp_qllm_get_asset_meta( string $asset_path, ?array $extra_dependen
 			'version'      => filemtime( $asset_path ),
 		);
 		if ( false === $asset_meta['version'] ) { // Safeguard against filemtime() returning false.
-			$asset_meta['version'] = WPCOMSP_QLLM_METADATA['Version'];
+			$asset_meta['version'] = wpcomsp_qllm_get_plugin_version();
 		}
 	}
 

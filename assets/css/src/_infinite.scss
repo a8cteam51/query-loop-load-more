@@ -17,6 +17,9 @@ body .wp-load-more__infinite-scroll {
 		position: relative;
 		width: 32px;
 		height: 32px;
+		// The inline border-color is only there for the rings to inherit.
+		// Without this, core's border support CSS draws it as a box.
+		border-style: none;
 
 		div {
 			position: absolute;

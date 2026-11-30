@@ -10,8 +10,8 @@
  * Requires PHP:            8.0
  * Author:                  Automattic
  * Author URI:              https://automattic.com
- * License:                 GPLv3 or later
- * License URI:             https://www.gnu.org/licenses/gpl-3.0.html
+ * License:                 GPLv2 or later
+ * License URI:             https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:             query-loop-load-more
  * Domain Path:             /languages
  *

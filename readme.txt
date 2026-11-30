@@ -5,8 +5,8 @@ Requires at least: 6.2
 Tested up to: 6.9
 Stable tag: 1.0.20
 Requires PHP: 8.0
-License: GPLv3 or later
-License URI: https://www.gnu.org/licenses/gpl-3.0.html
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Short Description: Adds a load more option to the Query Loop Pagination block, allowing users to load more posts without a page refresh.
 
 == Description ==

@@ -84,6 +84,25 @@ add_filter(
 
 The attribute stays in place as more posts load, because the script only updates the link's `href`.
 
+**How do I use my own loading animation for infinite scroll?**
+
+Infinite scroll shows a loading animation while the next posts load. To show your own image instead, such as an animated SVG or GIF, hide the default animation and set your image as the background of its wrapper. Add this as Additional CSS (in the Site Editor's Styles panel for block themes, or under Appearance > Customize for classic themes), with your own image URL and size:
+
+```css
+body .wp-block-button .wp-load-more__infinite-scroll .animation-wrapper {
+	width: 48px;
+	height: 48px;
+	border: 0;
+	background: url("/wp-content/uploads/loader.svg") center / contain no-repeat;
+}
+
+body .wp-block-button .wp-load-more__infinite-scroll .animation-wrapper > div {
+	display: none;
+}
+```
+
+The `body .wp-block-button` part makes these rules win over the plugin's own styles. Once the image replaces the animation, the Loading animation color setting no longer applies.
+
 == Screenshots ==
 
 1. **Block Editor - Load More button**

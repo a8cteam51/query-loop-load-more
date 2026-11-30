@@ -214,9 +214,9 @@ const fetchPosts = ( target ) => {
 			// trusted to end the list: an infinite scroll trigger would keep
 			// requesting pages for as long as it stays in view.
 			const hasNextPage = !! parsed.querySelector(
-				`${ regionSelector } .wp-load-more__button[data-query-url="${
+				`${ regionSelector } .wp-load-more__button[data-query-url="${ window.CSS.escape(
 					button.dataset.queryUrl
-				}"][data-query-next-page="${ queryNextPage + 1 }"]`
+				) }"][data-query-next-page="${ queryNextPage + 1 }"]`
 			);
 
 			//update URL

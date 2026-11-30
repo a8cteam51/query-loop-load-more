@@ -14,6 +14,27 @@ const getUrlWithParam = ( param = '', value = '' ) => {
 	return url;
 };
 
+/**
+ * The only query parameter name the button is allowed to drive the fetch with:
+ * the plugin's own pagination parameter, which is `paged` for inherited queries
+ * or `query-<id>-page` for custom queries. Anything else (e.g. `rest_route`) is
+ * rejected so the request can only ever be the site's own paginated page.
+ *
+ * @param {string} name Parameter name taken from the button's data attribute.
+ * @return {boolean} True if the name is the plugin's pagination parameter.
+ */
+const isAllowedPageParam = ( name ) =>
+	'paged' === name || /^query-\d+-page$/.test( name );
+
+/**
+ * A page number must be a plain positive integer. This keeps the fetched URL a
+ * normal pagination request and keeps the value out of any other role.
+ *
+ * @param {string} value Page number taken from the button's data attribute.
+ * @return {boolean} True if the value is a positive integer.
+ */
+const isPageNumber = ( value ) => /^[0-9]+$/.test( value );
+
 const intersectionObserver = new window.IntersectionObserver(
 	( entries ) => {
 		entries.forEach( ( entry ) => {
@@ -56,6 +77,19 @@ const fetchPosts = ( target ) => {
 		return;
 	}
 
+	// The parameter name and value come from the button's data attributes, which
+	// a post author can set to anything. Only ever let them drive the plugin's
+	// own numeric pagination parameter, so the request stays a normal page
+	// request to this URL and can't be pointed at another endpoint. This guard
+	// also covers the data-update-url history/href rebuild further down, which
+	// is only reached once the button has passed it.
+	if (
+		! isAllowedPageParam( button.dataset.queryUrl ) ||
+		! isPageNumber( button.dataset.queryNextPage )
+	) {
+		return;
+	}
+
 	const fetchUrl = getUrlWithParam(
 		button.dataset.queryUrl,
 		button.dataset.queryNextPage
@@ -77,32 +111,50 @@ const fetchPosts = ( target ) => {
 		},
 	} )
 		.then( function ( response ) {
-			if ( response.ok ) {
-				return response.text();
+			if ( ! response.ok ) {
+				throw new Error( 'Network response was not ok.' );
 			}
-			throw new Error( 'Network response was not ok.' );
+
+			// The response must be the HTML page we paginated, not JSON or
+			// anything else a redirected request could return.
+			const contentType = response.headers.get( 'Content-Type' ) || '';
+			if ( ! contentType.includes( 'text/html' ) ) {
+				throw new Error( 'Unexpected response content type.' );
+			}
+
+			return response.text();
 		} )
 		.then( function ( data ) {
 			loaded = true;
 
-			// create temporary container to load fetched HTML
-			const temp = document.createElement( 'div' );
-			temp.innerHTML = data;
+			// Parse the fetched page in an inert document. Unlike assigning to
+			// innerHTML of a live element, DOMParser does not load resources or
+			// run markup, so nothing in the response executes while we look for
+			// the posts to append.
+			const parsed = new window.DOMParser().parseFromString(
+				data,
+				'text/html'
+			);
 
 			// get region from container
 			const containerRegion = container.dataset.qllmQueryRegion || '';
 
 			// find container in fetched HTML matching container's region
-			const posts = temp.querySelector(
-				`.wp-block-query[data-qllm-query-region="${ containerRegion }"] .wp-block-post-template`
+			const posts = parsed.querySelector(
+				`.wp-block-query[data-qllm-query-region="${ window.CSS.escape(
+					containerRegion
+				) }"] .wp-block-post-template`
 			);
 
-			// append the posts
+			// Append only the post nodes from the matching template, importing
+			// them into the live document one by one.
 			const targetTpl = container.querySelector(
 				'.wp-block-post-template'
 			);
 			if ( targetTpl && posts ) {
-				targetTpl.insertAdjacentHTML( 'beforeend', posts.innerHTML );
+				Array.from( posts.children ).forEach( ( post ) => {
+					targetTpl.appendChild( document.importNode( post, true ) );
+				} );
 			}
 
 			const buttonElement = button.closest( '.wp-block-button' );
